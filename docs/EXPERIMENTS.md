@@ -16,30 +16,32 @@ exploration DAG in the same format as the blog's.
 | normalised best score $S(t) \in [0, 1]$ | $(\max_{t_i \le t} \text{speedup}_i - 1) / (\text{speedup}_{\max} - 1)$, where $\text{speedup}_{\max}$ is the best verified speedup across all runs |
 | coverage | not used; this is an optimization task |
 | agent | one subagent conversation (`TypeName="self"`, `Model="inherit"`) |
-| coordinator | top-level dispatcher for a part; does no code edits or submissions of its own |
-| standard swarm@$n$ | coordinator + up to $n$ concurrent workers, one shared part |
-| recursive swarm@$n$ (3 layers) | coordinator → L1 (may fork L2) → L2 (may fork L3) → L3, concurrency cap $n$ enforced via `gt slot`, one shared part |
-| pass@$k$ | $k$ independent workers on $k$ isolated parts (`p1`…`pk`) |
-| pass@$m$ × swarm@$n$ | $m$ independent swarms of cap $n = k/m$ on $m$ isolated parts |
-| adaptive@$k$ | starts as pass@$k$; at each score threshold, stops the lagging half of parts and moves their agent budget into the kept parts, which run as 3-layer recursive swarms |
-| $t_{\text{mid}}$ | median single-agent swarm time to reach $S(t) = 0.5$ |
+| root agent | top-level agent of a part; may both edit/submit code directly and dispatch subagents (does not count toward the part's subagent slot cap $n$) |
+| standard swarm@$n$ | root agent + up to $n$ concurrent leaf subagents (`gt slot` cap $n$), one shared part |
+| recursive swarm@$n$ (3 layers) | root agent → L1 (may fork L2) → L2 (may fork L3) → L3, up to $n$ concurrent subagents across L1–L3 enforced via `gt slot`, one shared part |
+| pass@$k$ | $k$ independent agents on $k$ isolated parts (`p1`…`pk`) |
+| pass@$m$ × swarm@$n$ | $m$ independent swarms of subagent cap $n = k/m$ on $m$ isolated parts |
+| adaptive@$k$ | starts as pass@$k$; at each score threshold, stops the lagging half of parts and doubles the subagent slot cap of the kept parts ($8\times 1 \to 4\times 2 \to 2\times 4 \to 1\times 8$), which run as 3-layer recursive swarms |
+| $t_{\text{mid}}$ | single-agent swarm time to reach $S(t) = 0.5$ |
 
 ## Experiment matrix (E3 and E4)
 
 | exp | system | budget $k$ | parts $\times$ cap | runs | purpose |
 |---|---|---|---|---|---|
-| E3 | single agent | 1 | $1 \times 1$ | 3 | log-sigmoid S-curve, $t_{\text{mid}}$, uncontended $c_{\text{eval}}$, run-to-run spread |
-| E3 | standard swarm@2, @4, @8 | 2, 4, 8 | $1 \times n$ | 2 each | best score vs $t / t_{\text{mid}}$, speedup $g_x$ vs $n$, coordinator load |
-| E3 | recursive swarm@4, @8 (3 layers) | 4, 8 | $1 \times n$ | 2 each | recursive handoff vs central coordinator at the same cap $n$ |
-| E4 | pass@8 | 8 | $8 \times 1$ | 2 | arena: independent exploration |
-| E4 | pass@4 × recursive@2 | 8 | $4 \times 2$ | 2 | arena: mixed |
-| E4 | pass@2 × recursive@4 | 8 | $2 \times 4$ | 2 | arena: mixed |
-| E4 | adaptive@8 | 8 | $8\times 1 \to 4\times 2 \to 2\times 4 \to 1\times 8$ | 2 | halving parts at thresholds $\theta_1, \theta_2, \theta_3$ vs best fixed structure |
+| E3 | single agent | 1 | $1 \times 1$ | 1+ | log-sigmoid S-curve, $t_{\text{mid}}$, uncontended $c_{\text{eval}}$ |
+| E3 | standard swarm@2, @4, @8 | 2, 4, 8 | $1 \times n$ | 1+ each | best score vs $t / t_{\text{mid}}$, speedup $g_x$ vs $n$ |
+| E3 | recursive swarm@4, @8 (3 layers) | 4, 8 | $1 \times n$ | 1+ each | recursive handoff vs central dispatch at the same cap $n$ |
+| E4 | pass@8 | 8 | $8 \times 1$ | 1+ | arena: independent exploration |
+| E4 | pass@4 × recursive@2 | 8 | $4 \times 2$ | 1+ | arena: mixed |
+| E4 | pass@2 × recursive@4 | 8 | $2 \times 4$ | 1+ | arena: mixed |
+| E4 | adaptive@8 | 8 | $8\times 1 \to 4\times 2 \to 2\times 4 \to 1\times 8$ | 1+ | halving parts at thresholds $\theta_1, \theta_2, \theta_3$ vs best fixed structure |
 
 (`standard@8` and `recursive@8` from E3 serve as the $1 \times 8$ points in E4.)
 
-Every run uses the same model (`inherit`), the same active swarm-time target $T = 45\text{ min}$
-(about 10–12 single-agent steps), and runs one system at a time on the machine.
+Every run uses the same model (`inherit`), runs one system at a time on the machine, and lets the
+agent(s) optimize until they judge no further worthwhile optimization remains (with a 3-hour
+wall-clock safety ceiling). All 10 configurations are first run once to obtain the full E3 + E4
+curves before optional additional replicas.
 
 ## Time
 
@@ -99,9 +101,10 @@ Each agent's wall timeline from spawn to exit is partitioned into disjoint inter
    third-party crates with `gigatoken` stripped) into an isolated build target directory and
    compiles only `gigatoken` (`~105 s`).
 3. **Concurrency cap**: All agents use the built-in `self` subagent type without separate role
-   definition files. In standard and recursive swarms, any agent spawning a worker must first claim
-   a slot via `gt slot + <child> <cap>`, and release it via `gt slot - <child>` when the worker
-   finishes.
+   definition files. In standard and recursive swarms, the part's root agent may both edit/submit
+   code and dispatch subagents; the root agent does not count toward the part's subagent cap $n$,
+   while every dispatched subagent must first claim a slot via `gt slot + <child> <n>` (which
+   rejects spawns beyond $n$ active subagents) and release it via `gt slot - <child>` when finished.
 4. **Adaptive thresholds**: Let $G_{\text{ref}} = \max_{\text{E3}}(\text{speedup}) - 1$ be the best
    speedup gain observed across E3. In E4, `adaptive@8` halves active parts when the leading part's
    best speedup first reaches $\theta_1 = 1 + 0.50\,G_{\text{ref}}$,
