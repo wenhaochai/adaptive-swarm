@@ -15,11 +15,11 @@ exploration DAG in the same format as the blog's.
 | raw score | `speedup` = base best (minimum) time ÷ candidate best (minimum) time across 3 alternating pairs on the 500 MB dev slice (`n0000` = 1.000) |
 | normalised best score $S(t) \in [0, 1]$ | $(\max_{t_i \le t} \text{speedup}_i - 1) / (\text{speedup}_{\max} - 1)$, where $\text{speedup}_{\max}$ is the best verified speedup across all runs |
 | coverage | not used; this is an optimization task |
-| agent | one subagent conversation (`Model="inherit"`) |
+| agent | one subagent conversation (`TypeName="self"`, `Model="inherit"`) |
 | coordinator | top-level dispatcher for a part; does no code edits or submissions of its own |
-| standard swarm@$n$ | coordinator + up to $n$ concurrent leaf workers (`enable_subagent_tools=False`), one shared part |
-| recursive swarm@$n$ (3 layers) | coordinator → L1 (may fork L2) → L2 (may fork L3) → L3 (`enable_subagent_tools=False`), concurrency cap $n$ enforced via `gt slot`, one shared part |
-| pass@$k$ | $k$ independent leaf workers on $k$ isolated parts (`p1`…`pk`) |
+| standard swarm@$n$ | coordinator + up to $n$ concurrent workers, one shared part |
+| recursive swarm@$n$ (3 layers) | coordinator → L1 (may fork L2) → L2 (may fork L3) → L3, concurrency cap $n$ enforced via `gt slot`, one shared part |
+| pass@$k$ | $k$ independent workers on $k$ isolated parts (`p1`…`pk`) |
 | pass@$m$ × swarm@$n$ | $m$ independent swarms of cap $n = k/m$ on $m$ isolated parts |
 | adaptive@$k$ | starts as pass@$k$; at each score threshold, stops the lagging half of parts and moves their agent budget into the kept parts, which run as 3-layer recursive swarms |
 | $t_{\text{mid}}$ | median single-agent swarm time to reach $S(t) = 0.5$ |
@@ -98,10 +98,10 @@ Each agent's wall timeline from spawn to exit is partitioned into disjoint inter
    `gigatoken/` Python wrapper remain frozen. Every build copies `state/target/base` (precompiled
    third-party crates with `gigatoken` stripped) into an isolated build target directory and
    compiles only `gigatoken` (`~105 s`).
-3. **Concurrency cap**: Leaf workers (`worker` in single/pass@$k$/standard, `r_l3` in recursive)
-   are defined with `enable_subagent_tools=False`. In standard and recursive swarms, any agent
-   spawning a worker must first claim a slot via `gt slot + <child> <cap>`, and release it via
-   `gt slot - <child>` when the worker finishes.
+3. **Concurrency cap**: All agents use the built-in `self` subagent type without separate role
+   definition files. In standard and recursive swarms, any agent spawning a worker must first claim
+   a slot via `gt slot + <child> <cap>`, and release it via `gt slot - <child>` when the worker
+   finishes.
 4. **Adaptive thresholds**: Let $G_{\text{ref}} = \max_{\text{E3}}(\text{speedup}) - 1$ be the best
    speedup gain observed across E3. In E4, `adaptive@8` halves active parts when the leading part's
    best speedup first reaches $\theta_1 = 1 + 0.50\,G_{\text{ref}}$,
