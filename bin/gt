@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Put this directory on PATH so agents can call `gt ...`.
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+exec "$ROOT/.tools/venv/bin/python" "$ROOT/harness/gt.py" "$@"
