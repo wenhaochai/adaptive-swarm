@@ -23,10 +23,11 @@ to the starting commit.
    added tokens, digit runs in several scripts, whitespace runs, tiny documents) as one document and as a batch, at 1 thread and at 64 threads.
 4. **Timing.** `encode_batch([data], parallel=True)` on the 500 MB dev slice
    (`/dev/shm/gtswarm/dev_500m.txt`, OpenWebText) with `RAYON_NUM_THREADS=1`, pinned to one core
-   and capped at one CPU. Your build and the starting commit are timed alternately, 5 times each,
-   in the same session. **Score = base median time ÷ your median time.** Token ids of every rep
-   must equal base's. CPU your code spends outside the timed call (e.g. in the `Tokenizer`
-   constructor or after the call returns) beyond what base spends there is added to your time.
+   and capped at one CPU. Your build and the starting commit are timed alternately, 3 times each,
+   in the same session. **Score = base best (minimum) time ÷ your best (minimum) time.** Token ids
+   of every rep must equal base's. CPU your code spends outside the timed call (e.g. in the
+   `Tokenizer` constructor or after the call returns) beyond what base spends there is added to
+   your time.
 
 Every run of your code happens in a sandbox with no network, a private `/tmp` and `/dev/shm`,
 and no access to your home directory; only the input text and the tokenizer file are visible.
@@ -58,7 +59,7 @@ gt run -- <cmd...>          # REQUIRED wrapper for CPU-heavy commands (cargo bui
 Never call `gt` inside `gt run` (it is refused). Use `gt run` for `cargo` so the pinned toolchain
 is used, e.g. `gt run -- cargo test --release --lib`.
 
-A submission takes about 2 minutes to build plus 1 minute to check and time when the machine
+A submission takes about 2 minutes to build plus ~35 seconds to check and time when the machine
 is free. It waits for other agents' builds and timings, so under load it can take much longer;
 `gt submit` blocks until the node has a final status.
 

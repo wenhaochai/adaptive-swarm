@@ -33,7 +33,7 @@ RUNS = DATA / "runs"                       # sandbox inputs/outputs, one dir per
 
 # Timing protocol.
 ST_CORE = 2                      # the timed process is pinned here and capped at one CPU by its cgroup
-ST_ROUNDS = 5                    # base/candidate pairs per submission, alternating order (ABBA...)
+ST_ROUNDS = 3                    # base/candidate pairs per submission, alternating order (ABBA...)
 NOISE_MAX_SIBLING = 0.10         # a rep is redone if ST_CORE's SMT sibling was busier than this ...
 NOISE_MAX_CCX = 1.0              # ... or the rest of its L3 domain used more than this many CPUs
 NOISE_RETRIES = 3

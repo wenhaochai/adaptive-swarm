@@ -17,7 +17,6 @@ import random
 import re
 import select
 import shutil
-import statistics
 import subprocess
 import time
 import uuid
@@ -451,13 +450,13 @@ def time_pair(pkg: Path, base_pkg: Path, name: str, file: Path, rounds: int) -> 
             (b if who == "b" else c).append(res)
     if len({x["hash"] for x in b}) != 1:
         raise HarnessError("base produced different ids across reps")
-    pre_b = statistics.median(x["cpu_pre"] for x in b)
-    post_b = statistics.median(x["cpu_post"] for x in b)
+    pre_b = min(x["cpu_pre"] for x in b)
+    post_b = min(x["cpu_post"] for x in b)
     for x in c:
         x["charge"] = max(0.0, x["cpu_pre"] - pre_b - C.CHARGE_DEADBAND_S) + max(0.0, x["cpu_post"] - post_b - C.CHARGE_DEADBAND_S)
         x["t"] = x["wall"] + x["charge"]
     nbytes = file.stat().st_size
-    tb, tc = statistics.median(x["wall"] for x in b), statistics.median(x["t"] for x in c)
+    tb, tc = min(x["wall"] for x in b), min(x["t"] for x in c)
     keep = ("wall", "cpu_pre", "cpu_win", "cpu_post", "sibling_busy", "ccx_busy", "tries", "noisy", "charge")
     return {"base_hash": b[0]["hash"], "cand_hashes": sorted({x["hash"] for x in c}),
             "base_mbps": nbytes / tb / 1e6, "cand_mbps": nbytes / tc / 1e6, "speedup": tb / tc,

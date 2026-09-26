@@ -12,7 +12,7 @@ exploration DAG in the same format as the blog's.
 |---|---|
 | step | one `gt submit` (build + parity + timing), a node in `state/ledger.sqlite` |
 | DAG edge | git parentage between commits (merges give multi-parent nodes) |
-| raw score | `speedup` = base median time ÷ candidate median time on the 500 MB dev slice (`n0000` = 1.000) |
+| raw score | `speedup` = base best (minimum) time ÷ candidate best (minimum) time across 3 alternating pairs on the 500 MB dev slice (`n0000` = 1.000) |
 | normalised best score $S(t) \in [0, 1]$ | $(\max_{t_i \le t} \text{speedup}_i - 1) / (\text{speedup}_{\max} - 1)$, where $\text{speedup}_{\max}$ is the best verified speedup across all runs |
 | coverage | not used; this is an optimization task |
 | agent | one subagent conversation (`Model="inherit"`) |
@@ -75,8 +75,8 @@ Each agent's wall timeline from spawn to exit is partitioned into disjoint inter
    with idle and lock-queue time counted as zero.
    - **Primary ($c_{\text{eval}}$ = fixed uncontended cost)**: each phase (`build`, `parity`,
      `timing`) that runs in a submission is charged the median uncontended service time measured in
-     the single-agent E3 runs ($\approx 105\text{ s}$ build + $6\text{ s}$ parity + $50\text{ s}$
-     timing $\approx 161\text{ s}$ for a `scored` node; failed submissions pay for the phases they
+     the single-agent E3 runs ($\approx 105\text{ s}$ build + $6\text{ s}$ parity + $30\text{ s}$
+     timing $\approx 141\text{ s}$ for a `scored` node; failed submissions pay for the phases they
      ran). This removes single-VM build contention from the time axis while charging every attempt.
    - **Sensitivity**: also reported with actual service time $(t_1 - \text{started})$ and with
      $c_{\text{eval}} = 0$ (think + work only).
@@ -116,7 +116,7 @@ Each agent's wall timeline from spawn to exit is partitioned into disjoint inter
 
 ## Known confounds
 
-- **Single-VM serialization**: official timing holds an exclusive lock (~50 s per submission), so at
+- **Single-VM serialization**: official timing holds an exclusive lock (~30 s per submission), so at
   $k = 8$ wall-clock duration stretches even though lock-queue time is excluded from the causal
   clock. Queueing and service durations are logged per phase and reported alongside the causal
   curves.

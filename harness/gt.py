@@ -12,6 +12,9 @@
                                 list, claim (up to CAP) or release an active-agent slot in GT_PART
 Orchestrator only (GT_ADMIN=1):
   gt init                       one-time: repos, data, tokenizer, base build, base reference
+  gt reset                      clear nodes, events and part repos back to n0000 (keeps base build)
+  gt watch [--max-wall S] [--theta X]
+                                stream completed nodes until wall limit or best speedup >= X
   gt log --all | gt export [--out FILE] | gt verify <node>...
 
 Identity comes from GT_AGENT (who) and GT_PART (which independent group); both must match
@@ -465,10 +468,66 @@ def cmd_verify(a) -> None:
         print(json.dumps(res))
 
 
+def cmd_reset(a) -> None:
+    admin()
+    integrity(base_ref())
+    for d in (C.PARTS, C.BUILDS, C.LOGS):
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(C.RUNS, ignore_errors=True)
+    for p in C.PKGS.iterdir():
+        if p.name != "n0000":
+            shutil.rmtree(p, ignore_errors=True)
+    for ref in git("--git-dir", str(C.REPO), "for-each-ref", "--format=%(refname)", "refs/nodes").splitlines():
+        if ref != "refs/nodes/n0000":
+            git("--git-dir", str(C.REPO), "update-ref", "-d", ref)
+    now, con = time.time(), db()
+    con.execute("DELETE FROM nodes WHERE id != 'n0000'")
+    con.execute("DELETE FROM events")
+    con.execute("DELETE FROM sqlite_sequence WHERE name = 'events'")
+    con.execute("UPDATE nodes SET t_submit = ?, t_done = ? WHERE id = 'n0000'", (now, now))
+    print("reset to n0000")
+
+
+def cmd_watch(a) -> None:
+    admin()
+    t0, seen = time.time(), {"n0000"}
+    while True:
+        con = db()
+        rows = visible(con, None)
+        best = max((r["speedup"] or 1.0 for r in rows if r["status"] == "scored"), default=1.0)
+        for r in rows:
+            if r["id"] not in seen and r["status"] not in IN_PROGRESS:
+                seen.add(r["id"])
+                print(json.dumps({"t_wall": round(time.time() - t0, 1), "node": r["id"], "part": r["part"],
+                                  "agent": r["agent"], "status": r["status"], "speedup": r["speedup"],
+                                  "best": round(best, 4)}), flush=True)
+        if a.theta is not None and best >= a.theta:
+            by_part: dict[str, tuple[float, float, str]] = {}
+            for r in rows:
+                if r["part"] != "*" and r["status"] == "scored" and r["speedup"] is not None:
+                    cur = (r["speedup"], -(r["t_done"] or 0.0), r["id"])
+                    if r["part"] not in by_part or cur > by_part[r["part"]]:
+                        by_part[r["part"]] = cur
+            ranked = [{"part": p, "best": s, "node": nid}
+                      for p, (s, _, nid) in sorted(by_part.items(), key=lambda kv: kv[1], reverse=True)]
+            print(json.dumps({"event": "threshold", "theta": a.theta, "t_wall": round(time.time() - t0, 1),
+                              "best": round(best, 4), "parts": ranked}), flush=True)
+            return
+        if time.time() - t0 >= a.max_wall:
+            print(json.dumps({"event": "max_wall", "t_wall": round(time.time() - t0, 1), "best": round(best, 4)}),
+                  flush=True)
+            return
+        time.sleep(5)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init"); p.set_defaults(f=cmd_init)
+    p = sub.add_parser("reset"); p.set_defaults(f=cmd_reset)
+    p = sub.add_parser("watch"); p.add_argument("--max-wall", type=float, default=3600); p.add_argument("--theta", type=float)
+    p.set_defaults(f=cmd_watch)
     p = sub.add_parser("checkout"); p.add_argument("node"); p.add_argument("dir"); p.set_defaults(f=cmd_checkout)
     p = sub.add_parser("submit"); p.add_argument("dir"); p.add_argument("-m", required=True); p.set_defaults(f=cmd_submit)
     p = sub.add_parser("log"); p.add_argument("--all", action="store_true"); p.set_defaults(f=cmd_log)
@@ -477,7 +536,7 @@ def main() -> None:
     p = sub.add_parser("run"); p.add_argument("argv", nargs=argparse.REMAINDER); p.set_defaults(f=cmd_run)
     p = sub.add_parser("slot"); p.add_argument("op", nargs="?"); p.add_argument("args", nargs="*"); p.set_defaults(f=cmd_slot)
     p = sub.add_parser("export"); p.add_argument("--out"); p.set_defaults(f=cmd_export)
-    p = sub.add_parser("verify"); p.add_argument("nodes", nargs="+"); p.add_argument("--rounds", type=int, default=9)
+    p = sub.add_parser("verify"); p.add_argument("nodes", nargs="+"); p.add_argument("--rounds", type=int, default=C.ST_ROUNDS)
     p.set_defaults(f=cmd_verify)
     a = ap.parse_args()
     if a.command == "run" and a.argv[:1] == ["--"]:
@@ -486,9 +545,10 @@ def main() -> None:
     try:
         a.f(a)
     finally:
-        if a.command not in ("init", "run", "slot") and C.LEDGER.exists():
+        if a.command not in ("init", "reset", "watch", "run", "slot") and C.LEDGER.exists():
             event(a.command, t0, getattr(a, "node", None))
 
 
 if __name__ == "__main__":
     main()
+

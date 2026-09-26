@@ -13,7 +13,7 @@ time is measured) is [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 ```
 harness/config.py        paths and protocol constants (frozen; no env overrides)
 harness/gt.py            the CLI and ledger: checkout / submit / log / best / show / run / slot;
-                         admin: init / export / verify
+                         admin: init / reset / watch / export / verify
 harness/grade.py         sandboxed build, parity and timing
 harness/measure.py       runs inside the sandbox; only produces token ids and handshake bytes
 harness/edge.py          edge-case texts (data only)
@@ -58,13 +58,13 @@ wall time from handshake bytes and CPU time from the cgroup.
   `encode_batch()`, fresh secret-seed fuzz inputs (one doc and a batch; OWT spans, edge texts,
   digit runs of 9 scripts, random vocabulary tokens, added tokens), at 1 and 64 threads; plus every timed rep on the dev slice.
 - **Score:** 500 MB dev slice, `RAYON_NUM_THREADS=1`, pinned to core 2 and capped at one CPU
-  (`CPUQuota=100%`). Base and candidate alternate 5+5 times in the same session (exclusive
+  (`CPUQuota=100%`). Base and candidate alternate 3+3 times in the same session (exclusive
   machine lock). Candidate time = encode wall + CPU spent outside the call beyond base's.
-  Score = median base time ÷ median candidate time. A rep is redone (up to 3 times) if core 2's
-  SMT sibling or its CCX was busy.
+  Score = best (minimum) base time ÷ best (minimum) candidate time (matching gigatoken's
+  benchmark standard). A rep is redone (up to 3 times) if core 2's SMT sibling or its CCX was busy.
 - **Integrity:** each submit checks that the harness is unchanged since init and that the
   tokenizer file and data slices match their recorded digests. `gt verify <nodes>` re-grades nodes
-  from their commits with more rounds plus one pair on a fresh random 200 MB OWT slice (used for
+  from their commits plus one pair on a fresh random 200 MB OWT slice (used for
   final numbers and to detect ledger tampering or dev-slice overfitting).
 
 ## Baseline (AMD EPYC 7B13, Zen 3, 32C/64T, 120 GB)
