@@ -58,8 +58,14 @@ gt run -- <cmd...>          # REQUIRED wrapper for CPU-heavy commands (cargo bui
 
 Never call `gt` inside `gt run` (it is refused). Use `gt run` for `cargo` so the pinned toolchain
 is used. Note that `[profile.release]` in `Cargo.toml` enables `lto = "fat"` (~4 minutes to link);
-for fast local unit tests, disable LTO (`gt run -- cargo test --release --config profile.release.lto=false --lib`)
-or run in debug mode (`gt run -- cargo test --lib`). Official `gt submit` always builds with full fat LTO.
+for fast local unit tests (~3s incremental), disable LTO and use 16 codegen units:
+`gt run -- cargo test --release --config profile.release.lto=false --config profile.release.codegen-units=16 --lib`.
+Official `gt submit` always builds with full fat LTO.
+
+**Granularity rule (one hypothesis per `gt submit`):**
+- Every `gt submit` records one node in the optimization DAG.
+- Commit and run `gt submit` immediately after **each single, atomic optimization idea** passes unit tests.
+- Do **not** batch multiple distinct optimizations into one large commit, and do not spend long loops running custom local `cargo bench` passes across many unsubmitted edits—use `gt submit` directly to evaluate and record each optimization step in the DAG.
 
 A submission takes about 2 minutes to build plus ~35 seconds to check and time when the machine
 is free. It waits for other agents' builds and timings, so under load it can take much longer;
