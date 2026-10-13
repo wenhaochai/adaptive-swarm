@@ -12,7 +12,9 @@
    - Stage 1 和 Stage 2 禁止改 `PRETOKEN_CHUNK`；
    - 管理者只合并比父版本更快的改动；
    - 每组只有一个合并者。
-3. **E 重新分组时，智能体看来没有换新对话。** `results/e4_diamond_v3_adaptive8_r1/run_manifest.json` 里，每个智能体整次运行只有一个对话；只有 `w2` 中途重开过一次。r2 和 r3 的 manifest 没有记录对话，要从 `transcripts.tar.gz` 核对。如果三次都是这样，E 的提升就不来自清空上下文。我口头计划里"E 重新分组时智能体换了新起点"的说法没有根据，这里纠正。
+   - Stage 1 给每个智能体点名了要做的优化（例如 `w1` 做两阶段 AVX2 ASCII 加 mask，`w5` 做 16 字节 Entry 加 wyhash），Rule 4 还直接给出了代码改法（跨模块的 `target_feature` 标注、`spare_cache` 预分配）。
+   - 博客的排程列表已写明这一点（网站分支 `post/adaptive-swarm`）。
+3. **E 重新分组时，智能体没有换新对话。** `results/e4_diamond_v3_adaptive8_r1/run_manifest.json` 里，每个智能体整次运行只有一个对话；只有 `w2` 中途重开过一次。r2 和 r3 的 manifest（`subagent_conversations`）也是每个智能体一个对话。所以 E 的提升不来自清空上下文。我口头计划里"E 重新分组时智能体换了新起点"的说法没有根据，这里纠正。
 
 ## 统一协议
 
