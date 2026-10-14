@@ -86,6 +86,13 @@ SEGS = {
 # runs drawn only up to a submission (owner, 2026-10-12): from submission 81 e6_diamond_adaptive8_12h timed the
 # unchanged original up to 40% slower on a busy machine (n0081 2.525x in the ledger, 1.831x on re-check)
 CUT = {'e6_diamond_adaptive8_12h': 80}
+# a submission whose base (the unchanged original, timed in the same session) ran more than 15% below the run's median
+# base throughput was timed on a busy machine, and its speedup does not count (2026-10-14, for the Adaptive Swarm conclusion): e5_standard8_r3 timed
+# base at 0.58-0.80 of its median at 14 submissions, which put a raw 2.477x in the ledger against 1.907x for its best
+# submission on a quiet machine (verify.jsonl: fresh 1.571x for the 2.477x node)
+BUSY = 0.85
+# runs with results on the branch but no row in results/summary.json yet: (run_id, mode, budget_agents)
+EXTRA = [('e5_standard8_r3', 'standard', 8)]
 
 
 def iso(s):
@@ -109,10 +116,14 @@ def run_entry(run, mode, budget):
     subs = sorted((n for n in nodes if n['id'] != 'n0000'), key=lambda n: n['t_submit'])
     if run in CUT:
         subs = subs[:CUT[run]]
+    base = lambda n: ((n.get('detail') or {}).get('timing') or {}).get('base_mbps') if isinstance(n.get('detail'), dict) else None  # noqa: E731
+    bases = sorted(b for b in map(base, subs) if b)
+    med = bases[len(bases) // 2] if bases else None
+    busy = {n['id'] for n in subs if med and base(n) and base(n) < BUSY * med}
     best, curve = 1.0, [[0, 1.0]]
     for i, n in enumerate(subs, 1):
         s = n.get('speedup')
-        if n.get('status') == 'scored' and s is not None and n['id'] not in bad and s > best:
+        if n.get('status') == 'scored' and s is not None and n['id'] not in bad | busy and s > best:
             best = s
             curve.append([i, round(s, 4)])
     curve.append([len(subs), round(best, 4)])
@@ -120,12 +131,12 @@ def run_entry(run, mode, budget):
              and 'started' in json.loads(e['info'])]
     entry = {'id': run, 'setup': setup_of(run, mode), 'agents': budget, 'n': len(subs), 'best': round(best, 4),
              'curve': curve, 'lock': round(sum(waits) / len(waits), 1) if waits else None,
-             'hours': round(active(ts[-1]) / 60, 2), 'last': round(active(subs[-1]['t_submit']), 1), 'bad': sorted(bad)}
+             'hours': round(active(ts[-1]) / 60, 2), 'last': round(active(subs[-1]['t_submit']), 1), 'bad': sorted(bad), 'busy': sorted(busy)}
     if run in DAG_RUNS:   # [parent submission indices (0 = the original), agent, speedup or None] per submission
         idx = {'n0000': 0}
         idx.update({n['id']: i for i, n in enumerate(subs, 1)})
         entry['dag'] = [[sorted(idx[q] for q in n['parents'] if q in idx), n['agent'],
-                         round(n['speedup'], 4) if n.get('status') == 'scored' and n.get('speedup') is not None and n['id'] not in bad else None]
+                         round(n['speedup'], 4) if n.get('status') == 'scored' and n.get('speedup') is not None and n['id'] not in bad | busy else None]
                         for n in subs]
     seg = SEGS.get(run)
     if seg == 'manifest':
@@ -151,14 +162,16 @@ if __name__ == '__main__':
     skipped = [r['run_id'] for r in summary if setup_of(r['run_id'], r['mode']) is None]
     if skipped:
         print('not on the page, skipped:', ' '.join(skipped))
-    runs = [run_entry(r['run_id'], r['mode'], r['budget_agents']) for r in summary if r['run_id'] not in skipped]
+    listed = {r['run_id'] for r in summary}
+    runs = [run_entry(r['run_id'], r['mode'], r['budget_agents']) for r in summary if r['run_id'] not in skipped] + \
+           [run_entry(*x) for x in EXTRA if x[0] not in listed and show(f'results/{x[0]}/export.json')]
     reps = {}
     for e in runs:
         reps[e['setup']] = reps.get(e['setup'], 0) + 1
         e['rep'] = reps[e['setup']]
     for e in runs:
         print(f"{e['id']:28s} {e['setup']:12s} r{e['rep']} n={e['n']:3d} best={e['best']:.3f} lock={e['lock']} "
-              f"hours={e['hours']} bad={e['bad']} segs={[(s['topo'], s['min'], s['x']) for s in e.get('segs', [])]}")
+              f"hours={e['hours']} bad={e['bad']} busy={len(e['busy'])} segs={[(s['topo'], s['min'], s['x']) for s in e.get('segs', [])]}")
     done = {e['id'] for e in runs}
     pending = [{'id': r, 'setup': setup_of(r, None), 'agents': 1 if 'single' in r else 8, 'state': st}
                for r, st in PENDING if r not in done]
