@@ -47,10 +47,7 @@ PENDING = [(f'e6_{k}_r{i}', 'queued') for k in ('coral', 'forkflush', 'sla') for
 
 
 def setup_of(run, mode):
-    """The page's setup of a run, or None for a run the page does not show: the schedule E ablations (e6_e_*, not yet
-    planned on the page) and any name not matched below."""
-    if run.startswith('e6_e_'):
-        return None
+    """The page's setup of a run, or None for a name not matched below (the page does not show it)."""
     for key in ('coral', 'forkflush', 'sla'):
         if run.startswith(f'e6_{key}'):
             return key

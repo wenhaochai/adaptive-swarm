@@ -27,9 +27,7 @@
 |---|---|---|
 | `e7_single_long_r1` | 单智能体，不设 3 小时上限，跑到 64 次提交为止（约 16 小时） | 图 6 |
 
-### 暂缓：等 owner 决定
-
-E 的单点消融 `e6_e_*`（18 次）和 `e6_e_flush_r1 … r3`（3 次），见 E6 文档"第二优先""第三优先"。没有 owner 的话不要跑。
+E 的单点消融不跑（owner，2026-10-13）。
 
 ## 2. 每次运行交付什么
 
@@ -45,7 +43,7 @@ E 的单点消融 `e6_e_*`（18 次）和 `e6_e_flush_r1 … r3`（3 次），�
    git fetch origin
    nice -n 19 python3 figures/adaptive/export_site.py <网站仓库，切到 pretrain-practice>
    ```
-   默认读 `origin/results/e6-baselines`。脚本打印每次运行的结果，并列出跳过的运行（`e6_e_*` 本来就跳过）。
+   默认读 `origin/results/e6-baselines`。脚本打印每次运行的结果。
 2. 不用手改图：
    - 已经出结果的运行会从 `pending` 里自动去掉，图 5、图 6 和实验记录表自动填上。
    - 标准蜂群@8 有多次运行后，各图的标准蜂群@8 自动变成均值。
