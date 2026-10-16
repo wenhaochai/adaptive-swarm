@@ -86,13 +86,14 @@ SEGS = {
 # runs drawn only up to a submission (owner, 2026-10-12): from submission 81 e6_diamond_adaptive8_12h timed the
 # unchanged original up to 40% slower on a busy machine (n0081 2.525x in the ledger, 1.831x on re-check)
 CUT = {'e6_diamond_adaptive8_12h': 80}
-# a submission whose base (the unchanged original, timed in the same session) ran more than 15% below the run's median
-# base throughput was timed on a busy machine, and its speedup does not count (2026-10-14, for the Adaptive Swarm conclusion): e5_standard8_r3 timed
+# a submission whose base (the unchanged original, timed in the same session) ran more than 10% below the run's median
+# base throughput was timed on a busy machine, and its speedup does not count (2026-10-14 at 15%, for the Adaptive Swarm conclusion): e5_standard8_r3 timed
 # base at 0.58-0.80 of its median at 14 submissions, which put a raw 2.477x in the ledger against 1.907x for its best
-# submission on a quiet machine (verify.jsonl: fresh 1.571x for the 2.477x node)
-BUSY = 0.85
+# submission on a quiet machine (verify.jsonl: fresh 1.571x for the 2.477x node). 0.90 since 2026-10-16: e5_standard8_r4
+# timed base at 0.87 of its median for n0040, a ledger 2.019x that verify.jsonl puts at 1.782x dev; no other run changes
+BUSY = 0.90
 # runs with results on the branch but no row in results/summary.json yet: (run_id, mode, budget_agents)
-EXTRA = [('e5_standard8_r3', 'standard', 8)]
+EXTRA = []
 
 
 def iso(s):
