@@ -1,4 +1,4 @@
-"""Data for the website's Experiments page blogs/adaptive-swarm.html: every E3/E4/E5 run of the gigatoken swarm study.
+"""Data for the website's Experiments page exps/adaptive-swarm.html: every E3/E4/E5 run of the gigatoken swarm study.
 
 Input: the results branch (default origin/results/e6-baselines), read with git show, so nothing is checked out:
 results/summary.json, results/<run>/export.json (nodes and harness events), results/<run>/verify.jsonl (post-run

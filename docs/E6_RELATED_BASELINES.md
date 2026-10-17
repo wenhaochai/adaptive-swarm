@@ -2,7 +2,7 @@
 
 **一句话：** 本批在本任务上复现三篇相关工作（CORAL、Fork-and-Flush、Stateless Language Agents），并把标准蜂群@8 补到 4 次；之后让单智能体跑到 64 次提交。表现最好的排程 E 是"一个标准蜂群，中途拆成两个标准蜂群，最后再合回一个"，每组始终只有一个人负责合并（下文"谁在合并"）。E 的单点消融不跑（owner，2026-10-13）。
 
-网页：实验页 Adaptive Swarm（网站分支 `pretrain-practice`，`blogs/adaptive-swarm.html`）。收尾步骤见 `docs/HANDOFF_ADAPTIVE_SWARM.md`。不再补跑静态递归蜂群（owner，2026-10-12）。
+网页：实验页 Adaptive Swarm（网站分支 `pretrain-practice`，`exps/adaptive-swarm.html`）。收尾步骤见 `docs/HANDOFF_ADAPTIVE_SWARM.md`。不再补跑静态递归蜂群（owner，2026-10-12）。
 
 ## 排程 E（基准）
 

@@ -3,7 +3,7 @@
 **一句话：** 先跑完下面第 1 节的 13 次运行，结果推到 `results/e6-baselines`，再按第 3 节重新导出数据、给网页上的三个问题写结论，推到网站的 `pretrain-practice` 分支；合并到网站 `main` 要等 owner 批准。
 
 - 实验设计和协议：`docs/E6_RELATED_BASELINES.md`（本说明不重复，以它为准）。
-- 网页：网站仓库 `wenhaochai/wenhaochai.github.io`，分支 `pretrain-practice`，文件 `blogs/adaptive-swarm.html`（实验页，不是博客）和 `assets/data/adaptive-swarm.js`。
+- 网页：网站仓库 `wenhaochai/wenhaochai.github.io`，分支 `pretrain-practice`，文件 `exps/adaptive-swarm.html`（实验页，不是博客）和 `assets/data/adaptive-swarm.js`。
 - 数据导出脚本：本仓库 `figures/adaptive/export_site.py`。
 
 ## 1. 还没跑的实验
@@ -47,7 +47,7 @@ E 的单点消融不跑（owner，2026-10-13）。
 2. 不用手改图：
    - 已经出结果的运行会从 `pending` 里自动去掉，图 5、图 6 和实验记录表自动填上。
    - 标准蜂群@8 有多次运行后，各图的标准蜂群@8 自动变成均值。
-3. 在 `blogs/adaptive-swarm.html` 里把 `adaptive-swarm.js?v=` 后面的数字加 1。
+3. 在 `exps/adaptive-swarm.html` 里把 `adaptive-swarm.js?v=` 后面的数字加 1。
 4. 本地看页面（网站仓库根目录 `python3 -m http.server 8000`），中英文都看，手机宽度也看。
 5. 给问题写结论。三个问题现在标着"检验中"：
    - `h-adaptive`：在运行中改变分组，能好过固定的蜂群吗？（看排程 E 和 4 次标准蜂群@8 的均值）
