@@ -59,7 +59,7 @@ E 的单点消融不跑（owner，2026-10-13）。
 
 ## 4. 写网页时 owner 的规则
 
-- **名字只用一种写法：** standard swarm@n / 标准蜂群@n，recursive swarm@n / 递归蜂群@n，pass@k，pass@4 × recursive swarm@2，排程 A–E，CORAL、Fork-and-Flush、Stateless Language Agents。
+- **名字只用一种写法：** standard swarm@n / 标准蜂群@n，recursive swarm@n / 递归蜂群@n，pass@k，pass@4 × recursive swarm@2，排程 A–D，adaptive swarm / 自适应蜂群（原排程 E，owner 2026-10-19 改名），CORAL、Fork-and-Flush、Stateless Language Agents。
 - **不出现日志里的名字：** 运行名（`e6_coral_r1`）、Diamond v3、harness、timing lock、仓库名、分支名、路径都不上网页。模型名可以写。
 - **图里不写 1×8 → 2×4 这类分组序列。**
 - **不写罗列数字的段落：** 数字留在图里，正文和结论只说看到了什么。
