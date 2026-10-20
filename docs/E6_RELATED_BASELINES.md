@@ -1,5 +1,7 @@
 # E6：复现相关工作，补跑标准蜂群@8，单智能体跑到 64 次提交（计划）
 
+**结题（owner，2026-10-20）：按提交次数计，这里没有一种蜂群好过单个智能体，自适应蜂群（排程 E）也不例外；自适应蜂群没有显著好于标准蜂群@8，三篇相关工作都没有好过自适应蜂群。** 单智能体到 64 次提交只有 1 次运行（`e7_single_long_r1`，1.985×，复查 1.990×）；第 12 次提交之前另有 3 小时的单智能体运行支持。网页：网站 `pretrain-practice` 的 `exps/adaptive-swarm.html`（f45bfaa），合并到 `main` 等 owner 每周二批准。
+
 **一句话：** 本批在本任务上复现三篇相关工作（CORAL、Fork-and-Flush、Stateless Language Agents），并把标准蜂群@8 补到 4 次；之后让单智能体跑到 64 次提交。表现最好的排程 E 是"一个标准蜂群，中途拆成两个标准蜂群，最后再合回一个"，每组始终只有一个人负责合并（下文"谁在合并"）。E 的单点消融不跑（owner，2026-10-13）。
 
 网页：实验页 Adaptive Swarm（网站分支 `pretrain-practice`，`exps/adaptive-swarm.html`）。收尾步骤见 `docs/HANDOFF_ADAPTIVE_SWARM.md`。不再补跑静态递归蜂群（owner，2026-10-12）。

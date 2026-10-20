@@ -1,5 +1,7 @@
 # 收尾说明：Adaptive Swarm 剩下的实验和网页更新（2026-10-13）
 
+**结题（owner，2026-10-20）：按提交次数计，这里没有一种蜂群好过单个智能体，自适应蜂群（排程 E）也不例外；自适应蜂群没有显著好于标准蜂群@8，三篇相关工作都没有好过自适应蜂群。** 单智能体到 64 次提交只有 1 次运行（`e7_single_long_r1`，1.985×，复查 1.990×）；第 12 次提交之前另有 3 小时的单智能体运行支持。网页：网站 `pretrain-practice` 的 `exps/adaptive-swarm.html`（f45bfaa），合并到 `main` 等 owner 每周二批准。
+
 **一句话：** 先跑完下面第 1 节的 13 次运行，结果推到 `results/e6-baselines`，再按第 3 节重新导出数据、给网页上的三个问题写结论，推到网站的 `pretrain-practice` 分支；合并到网站 `main` 要等 owner 批准。
 
 - 实验设计和协议：`docs/E6_RELATED_BASELINES.md`（本说明不重复，以它为准）。
