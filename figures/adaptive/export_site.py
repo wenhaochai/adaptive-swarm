@@ -21,7 +21,9 @@ Rules:
   tmp topo.py and written out in SEGS below with the active minute of each reorganization. The diamond v3 runs keep
   all agents in one part and split by files, so their stages come from run_manifest.json (r1) and from the stage node
   ranges of docs/DIAMOND_ADAPTIVE_DESIGN.md section 4 (r2, r3).
-usage: python3 figures/adaptive/export_site.py [<website repo>] [<results ref>]
+With a commit map (old new per line, as git filter-repo writes it), each run also carries code: the public commit of
+the harness it ran (export.json base.harness_commit, mapped).
+usage: python3 figures/adaptive/export_site.py [<website repo>] [<results ref>] [<commit map>]
 """
 import json
 import subprocess
@@ -31,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SITE = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT.parent / 'wenhaochai.github.io')
 REF = sys.argv[2] if len(sys.argv) > 2 else 'origin/results/e6-baselines'
+CODE = dict(l.split()[:2] for l in Path(sys.argv[3]).read_text().splitlines()[1:]) if len(sys.argv) > 3 else {}
 GAP = 1800   # seconds: a longer stretch with no harness event is not agent time
 DAG_RUNS = {'e4_diamond_v3_adaptive8_r3'}   # the run whose full commit DAG the page's opening example draws: the adaptive run with the highest final speedup (1.983x)
 
@@ -133,6 +136,8 @@ def run_entry(run, mode, budget):
     entry = {'id': run, 'setup': setup_of(run, mode), 'agents': budget, 'n': len(subs), 'best': round(best, 4),
              'curve': curve, 'lock': round(sum(waits) / len(waits), 1) if waits else None,
              'hours': round(active(ts[-1]) / 60, 2), 'last': round(active(subs[-1]['t_submit']), 1), 'bad': sorted(bad), 'busy': sorted(busy)}
+    if CODE:
+        entry['code'] = CODE[ex['base']['harness_commit']]
     if run in DAG_RUNS:   # [parent submission indices (0 = the original), agent, speedup or None] per submission
         idx = {'n0000': 0}
         idx.update({n['id']: i for i, n in enumerate(subs, 1)})
